@@ -594,6 +594,15 @@ function renderRate(mesi) {
       rc.appendChild(sp); rc.appendChild(tc); rc.appendChild(ic);
       card.appendChild(rc);
     }
+    var daPagare = 0;
+    m.items.forEach(function (it) { if (!it.pagata) daPagare += it.importo; });
+    daPagare = Math.max(0, daPagare - Math.abs(m.contanti || 0));
+    var rt = el('div'); rt.style.cssText = 'display:flex;gap:8px;margin-top:8px;padding-top:6px;border-top:1px solid var(--track);font-weight:600';
+    var spt = el('span', ''); spt.style.width = '2ch';
+    var tt = el('span', 'Da pagare nel mese'); tt.style.flex = '1';
+    var it2 = el('span', fmtEuro(daPagare)); it2.style.whiteSpace = 'nowrap';
+    rt.appendChild(spt); rt.appendChild(tt); rt.appendChild(it2);
+    card.appendChild(rt);
     body.appendChild(card);
   });
   setTimeout(function () {
