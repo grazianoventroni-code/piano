@@ -244,7 +244,7 @@ function chiama(fn, args) {
   if (!cfg) { mostraSetup(); return Promise.reject(new Error('Collegamento non configurato')); }
   return chiamaCon(cfg, fn, args).catch(function (e) { if (e.auth) mostraSetup('Chiave non valida: reinseriscila'); throw e; });
 }
-var FUNZIONI_API = ['getConfig', 'aggiungiSpesa', 'aggiungiEntrata', 'aggiungiGiroconto', 'getGiroconti', 'getSaldi', 'getRiepilogo', 'getRate', 'getUltimo', 'annullaUltimo'];
+var FUNZIONI_API = ['getConfig', 'aggiungiSpesa', 'aggiungiEntrata', 'aggiungiGiroconto', 'getGiroconti', 'getSaldi', 'getRiepilogo', 'getRate', 'getUltimo', 'annullaUltimo', 'getSpeseMese'];
 window.google = { script: { get run() {
   var s, f, o = { withSuccessHandler: function (x) { s = x; return o; }, withFailureHandler: function (x) { f = x; return o; } };
   FUNZIONI_API.forEach(function (n) {
@@ -689,6 +689,45 @@ function renderGrafici(cats) {
   return card;
 }
 
+function caricaSpeseMese(box) {
+  box.textContent = 'Caricamento spese...';
+  google.script.run.withSuccessHandler(function (d) { renderSpeseMese(box, d); }).withFailureHandler(function (e) {
+    box.textContent = 'Errore spese: ' + e.message;
+  }).getSpeseMese();
+}
+
+function renderSpeseMese(box, d) {
+  box.textContent = '';
+  var card = el('div', undefined, 'card');
+  finestra(card, 'SPESE.DAT');
+  card.appendChild(el('strong', 'Spese del mese ' + d.mese));
+  if (!d.voci.length) { card.appendChild(el('div', 'Nessuna spesa registrata questo mese', 'msg')); box.appendChild(card); return; }
+  var t = el('table');
+  var h = el('tr');
+  ['Data', 'Voce', 'Importo'].forEach(function (x, i) { h.appendChild(el('th', x, i === 2 ? 'n' : '')); });
+  t.appendChild(h);
+  d.voci.forEach(function (v) {
+    var tr = el('tr');
+    tr.appendChild(el('td', v.data));
+    var td = el('td');
+    td.appendChild(icona(iconaPer(v.categoria), 16));
+    var testo = v.categoria + (v.nota ? ' · ' + v.nota : '') + (v.flag ? ' (' + v.flag + ')' : '');
+    td.appendChild(document.createTextNode(testo));
+    tr.appendChild(td);
+    tr.appendChild(el('td', fmtEuro(v.importo), 'n'));
+    t.appendChild(tr);
+  });
+  var tf = el('tr');
+  tf.appendChild(el('td', ''));
+  tf.appendChild(el('td', 'Totale mese', 'cap'));
+  tf.appendChild(el('td', fmtEuro(d.totale), 'n'));
+  tf.style.fontWeight = '700';
+  t.appendChild(tf);
+  card.appendChild(t);
+  card.appendChild(el('div', 'Include anche le spese fuori conto e in contanti. Aggiornata all\'apertura della scheda.', 'cap'));
+  box.appendChild(card);
+}
+
 function renderRiepilogo(d) {
   var body = $('r-body'); body.textContent = '';
   var cats = [];
@@ -734,6 +773,10 @@ function renderRiepilogo(d) {
   if (avviso) card.appendChild(el('div', 'AVVISI: ' + avviso, 'avviso'));
   body.appendChild(renderGrafici(cats));
   body.appendChild(card);
+
+  // Spese del mese (tutte, dal Registro spese)
+  var sm = el('div'); body.appendChild(sm);
+  caricaSpeseMese(sm);
 
   // Saldi reali
   var s = d.saldi;
